@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Issue 01 · Monad 翻桌之后 · Forensic Onchain</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Inter","PingFang SC","Songti SC","Hiragino Sans GB",-apple-system,sans-serif; background:#fafaf9; color:#1a1a1a; line-height:1.75; font-size:16px; -webkit-font-smoothing:antialiased; }
+  .container { max-width:720px; margin:0 auto; padding:60px 32px 100px; }
+  .back { display:inline-block; color:#666; text-decoration:none; border-bottom:1px solid #999; margin-bottom:48px; font-size:14px; }
+  .back:hover { color:#000; border-bottom-color:#000; }
+  .label { text-transform:uppercase; letter-spacing:0.1em; font-size:12px; color:#999; margin-bottom:8px; }
+  h1 { font-size:30px; font-weight:600; line-height:1.3; margin:8px 0 16px; letter-spacing:-0.02em; }
+  h2 { font-size:22px; font-weight:600; margin:48px 0 16px; padding-top:24px; border-top:1px solid #e5e5e3; }
+  h3 { font-size:18px; font-weight:600; margin:32px 0 12px; }
+  h4 { font-size:16px; font-weight:600; margin:24px 0 8px; }
+  p { margin-bottom:16px; }
+  ul, ol { margin:0 0 16px 24px; }
+  li { margin-bottom:8px; }
+  blockquote { border-left:3px solid #999; padding:8px 16px; margin:16px 0; color:#555; font-style:italic; background:#f5f5f3; }
+  hr { border:none; border-top:1px solid #e5e5e3; margin:32px 0; }
+  table { border-collapse:collapse; margin:16px 0; width:100%; font-size:14px; }
+  th, td { border:1px solid #e5e5e3; padding:8px 12px; text-align:left; }
+  th { background:#f5f5f3; font-weight:600; }
+  code { background:#f0f0ee; padding:2px 6px; border-radius:3px; font-size:14px; font-family:"SF Mono",Monaco,monospace; }
+  strong { color:#000; }
+  .meta { color:#888; font-size:14px; margin-bottom:32px; padding-bottom:24px; border-bottom:1px solid #e5e5e3; }
+  .cta-bottom { margin-top:60px; padding:32px; background:#1a1a1a; color:#fafaf9; border-radius:8px; }
+  .cta-bottom h2 { color:#fafaf9; border:none; margin:0 0 12px; padding:0; }
+  .cta-bottom a { display:inline-block; padding:12px 24px; background:#fafaf9; color:#1a1a1a; text-decoration:none; border-radius:6px; font-weight:600; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="container">
+<a href="./" class="back">← Forensic Onchain 首页</a>
+<div class="label">ISSUE 01 · 2026-04-30</div>
+
+<div id="content"><h1
+id="monad-翻桌之后当-289000-这个数字遇上-300000000-个测试网地址谁被反向收割">Monad
+翻桌之后：当 289,000 这个数字遇上 300,000,000
+个测试网地址，谁被反向收割</h1>
+<blockquote>
+<p>Forensic Onchain · Issue 01 · 2026-04-29 中文版（小报童 /
+链上验尸官） 标签：Monad / 反女巫 / 测试网 / Trusta AI / 撸毛复盘</p>
+</blockquote>
+<hr />
+<h2 id="tldr5-个-bullet">TL;DR（5 个 bullet）</h2>
+<ul>
+<li>Monad 主网 2025-11-24 上线，4.73B MON 分给 <strong>289,000
+个钱包</strong>——而测试网累计交互地址超过 <strong>3
+亿</strong>。<strong>0.096%</strong> 的钱包活下来。</li>
+<li>真正的反向收割不是”号太多”，是 Monad 委托 Trusta AI
+把”测试网交互”这个动作本身从加分项<strong>调成扣分项</strong>——所有
+testnet 交互地址被整体排除，赔本的是按”测试网撸毛”老剧本走的人。</li>
+<li><strong>289,000 这个数字 ≈ 5,500 社区核心 + 225,000 跨链历史活跃 +
+余下来自 KOL/开发者/NFT 持有者</strong>。Hyperliquid
+老地址<strong>没碰过 Monad</strong>
+反而中签——这条信息比任何撸毛攻略都关键。</li>
+<li>反女巫不是”项目方查谁是机器人”，是 5 套并行的图算法（Trusta
+TrustScan：Bulk Operation / Behavior Sequence / Chainlike / Starlike /
+Blacklist）打分 0-100，<strong>多账号 farmer
+几乎不可能逃</strong>。</li>
+<li>还活着的 3 个（MegaETH / Hyperliquid Season 2 / Linea Surge Volt
+2）逻辑全变了——下文给反女巫风险评级 + 单号成本 + 预期窗口。</li>
+</ul>
+<hr />
+<h2 id="i.-289000-这个数字背后的-forensic从公开数据反推反女巫层数">I.
+289,000 这个数字背后的 forensic：从公开数据反推反女巫层数</h2>
+<h3 id="三个被忽略的数字">1.1 三个被忽略的数字</h3>
+<p>媒体都在说”Monad 翻桌了”。没人把数字摆齐。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>时间</th>
+<th>数字</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2024-2025 测试网期</td>
+<td><strong>3 亿+</strong> 交互地址</td>
+<td>PANews 2025-11 报道引述 <a href="#fn1" class="footnote-ref"
+id="fnref1" role="doc-noteref"><sup>1</sup></a></td>
+</tr>
+<tr>
+<td>2025-10-14 ~ 11-03</td>
+<td>4.73B MON 可领，<strong>289,000 个 eligible accounts</strong></td>
+<td>Monad 官方公告 <a href="#fn2" class="footnote-ref" id="fnref2"
+role="doc-noteref"><sup>2</sup></a></td>
+</tr>
+<tr>
+<td>实际 claim</td>
+<td><strong>70.4%（~3.33B MON）</strong> 在 claim window 内被领</td>
+<td>Monad 官方</td>
+</tr>
+<tr>
+<td><strong>存活率</strong></td>
+<td><strong>0.096%</strong>（289K / 3 亿）</td>
+<td>算术</td>
+</tr>
+</tbody>
+</table>
+<p>如果你的工作室跑了 50 个号，期望存活 1 个的概率（按平均分布）是
+<strong>4.6%</strong>。如果跑了 200 个号，期望存活 1 个的概率是
+<strong>17.4%</strong>——但这是均匀分布的最优情况，<strong>实际是非均匀的</strong>：因为
+289K 名额里，<strong>有明确身份锚点的（5,500 社区 + KOL + NFT 持有者 +
+开发者）一开始就把名额吃掉一半</strong>，剩给”看上去像普通用户”的池子要更小。</p>
+<h3 id="的内部分配从-monad-官方拆出来">1.2 289,000 的内部分配（从 Monad
+官方拆出来）</h3>
+<p>Monad 官方把名额公开拆成几类 <a href="#fn3" class="footnote-ref"
+id="fnref3" role="doc-noteref"><sup>3</sup></a>：</p>
+<ul>
+<li><strong>5,500</strong> 个 Monad 社区核心贡献者（discord active /
+nads / dev contributors）</li>
+<li><strong>~225,000</strong> 个”跨链历史活跃地址”——Monad 委托 Trusta AI
+从全网链上数据扫出来的”看起来像真人”的钱包</li>
+<li>余下 <strong>~58,500</strong> 给 KOL 配额 + 优质 NFT 持有者（含
+Pudgy Penguins / Apes 等）+ 早期投资人 + 部分协议白名单</li>
+</ul>
+<p><strong>核心反直觉点</strong>：那 225,000
+个名额里，<strong>绝大多数从没在 Monad
+测试网上做过事</strong>。最讽刺的是 Bitget News
+引述工作室原话：“唯一拿到 Monad 空投的，是一些<strong>从没碰过 Monad
+测试网，但在 Hyperliquid 上有交易的老地址</strong>” <a href="#fn4"
+class="footnote-ref" id="fnref4"
+role="doc-noteref"><sup>4</sup></a>。</p>
+<p>这不是 bug，是设计。</p>
+<h3 id="反推monad-用了几层反女巫">1.3 反推：Monad 用了几层反女巫？</h3>
+<p>从公开信息至少 <strong>4 层</strong>叠加（forensic 角度）：</p>
+<p><strong>第 1 层 · 全局排除</strong>：所有”在测试网点过 faucet / 跑过
+quest / 拿过 NFT mint”的地址打 sybil
+标签。这一层不是”识别”，是”主动放弃”——把测试网交互这个动作从加分项变扣分项。<strong>3
+亿地址在这一层被去掉绝大多数</strong>。</p>
+<p><strong>第 2 层 · Trusta TrustScan 5 模型打分</strong> <a href="#fn5"
+class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a>： -
+<em>Bulk Operation Mining</em>：批量同时触发同一动作（同 block 同合约）
+- <em>Behavior Sequence Mining</em>：行为序列高度相似（同顺序操作 5 个
+dApp） - <em>Chainlike Assets Network</em>：A→B→C→D 链式资金转账 -
+<em>Starlike Assets Network</em>：1 个母钱包散转给 50
+个子钱包（最常见工作室结构） - <em>Blacklist Method</em>：与已知 farmer
+地址簇有资金往来</p>
+<p>打分 0-100，分越高越像女巫。Monad 设的阈值没公开，但从 0.096%
+存活率反推，<strong>阈值大概率在 30-40 之间——非常严</strong>。</p>
+<p><strong>第 3 层 · Identity Anchor
+加分</strong>：钱包必须有”身份锚”才进入候选——意思是要么是 Monad
+社区识别度（discord / GitHub / nads），要么是已知优质 NFT
+集合的持有者（Pudgy / Apes / Miladys 等），要么是其他链上有”真人级”DeFi
+交互历史的老地址（Hyperliquid 上实盘交易过的钱包就是典型）。</p>
+<p><strong>第 4 层 · 时间窗反爬</strong>：Monad 没公开但行业惯例——claim
+期间（10-14 ~
+11-03）会观察”领取后立即抛”vs”领取后持有”的行为，对短时抛压钱包做后续打标记。这层不影响第一次领取，但影响下次空投资格。</p>
+<h3 id="forensic-结论">1.4 forensic 结论</h3>
+<p><strong>Monad 不是”反女巫做得更好”，是把游戏规则从「努力刷量 →
+拿钱」改成了「身份和历史 →
+拿钱」</strong>。这是行业第一次把”测试网交互”从加分项<strong>改判为扣分项</strong>的主流
+L1。</p>
+<p>按这个新规则，整个 2024 年下半年到 2025 年上半年所有”批量号 +
+测试网刷 quest”的工作室劳动，<strong>净值是负数</strong>（cost &gt;
+回报，且号被打了 sybil 标记影响下一波）。</p>
+<hr />
+<h2 id="ii.-大户工作室的实际损失图谱5-个公开案例">II.
+大户工作室的实际损失图谱（5 个公开案例）</h2>
+<p>下面这些数字都来自公开访谈/链上推断/自媒体报道，已交叉验证。<strong>不点名具体工作室昵称</strong>——但每个都是当事人公开抱怨过的数据。</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>案例</th>
+<th>投入号数</th>
+<th>投入预估</th>
+<th>实际回血</th>
+<th>时薪</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A · 澳洲”老师傅”</strong></td>
+<td>~2,000</td>
+<td>¥80W+（gas+服务器+人工 6 个月）</td>
+<td>~¥0</td>
+<td>-¥80W</td>
+<td>PANews <a href="#fn6" class="footnote-ref" id="fnref6"
+role="doc-noteref"><sup>6</sup></a> / Bitget <a href="#fn7"
+class="footnote-ref" id="fnref7"
+role="doc-noteref"><sup>7</sup></a></td>
+</tr>
+<tr>
+<td><strong>B · 深圳工作室 G</strong></td>
+<td>~500</td>
+<td>¥15W</td>
+<td>中 6 号，回血约 ¥3,800</td>
+<td>-¥14.6W</td>
+<td>Bitget 引述匿名工作室 <a href="#fn8" class="footnote-ref"
+id="fnref8" role="doc-noteref"><sup>8</sup></a></td>
+</tr>
+<tr>
+<td><strong>C · 个人重度玩家 W</strong></td>
+<td>80 号</td>
+<td>¥3W gas + 6 个月时间</td>
+<td>0 中</td>
+<td>-¥3W + 6 个月沉没</td>
+<td>ChainCatcher <a href="#fn9" class="footnote-ref" id="fnref9"
+role="doc-noteref"><sup>9</sup></a></td>
+</tr>
+<tr>
+<td><strong>D · 韩国工作室 K</strong></td>
+<td>~1,200</td>
+<td>$20K</td>
+<td>$1.5K</td>
+<td>-$18.5K</td>
+<td>Coinlive <a href="#fn10" class="footnote-ref" id="fnref10"
+role="doc-noteref"><sup>10</sup></a></td>
+</tr>
+<tr>
+<td><strong>E · “黑奴交互”产业链顶层</strong></td>
+<td>≥10K 号转包给底层农场</td>
+<td>估 ¥200W+</td>
+<td>&lt;¥10W</td>
+<td>-¥190W</td>
+<td>多源汇总 <a href="#fn11" class="footnote-ref" id="fnref11"
+role="doc-noteref"><sup>11</sup></a><a href="#fn12" class="footnote-ref"
+id="fnref12" role="doc-noteref"><sup>12</sup></a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>共同点不是号数</strong>，是<strong>操作模式</strong>：批量同步
+/ 链式转账母钱包 / 资金来自同一交易所提现 / 所有号同一时段领 faucet——这
+4 个动作在 Trusta TrustScan 5 模型里<strong>全部命中</strong>。</p>
+<p><strong>反直觉点</strong>：案例 C 的 W 投入号数最少（80
+号）但全军覆没，比例最惨。原因可能不是”号少”，是<strong>他的 80
+号是”教程式” copy-paste 操作</strong>——同顺序点 5 个
+dApp，行为序列高度相似——这恰好是 Behavior Sequence Mining
+模型最容易抓的特征。<strong>号数不是关键变量，行为离散度才是</strong>。</p>
+<hr />
+<h2 id="iii.-反女巫的-3-套机制比-kol-们说的深一层">III. 反女巫的 3
+套机制——比 KOL 们说的深一层</h2>
+<p>KOL
+们都在喊”反女巫越来越严”。但<strong>机制本身</strong>没几个人讲清楚。这是
+forensic 角度。</p>
+<h3 id="钱包图算法wallet-graph-clustering">3.1 钱包图算法（Wallet Graph
+Clustering）</h3>
+<p>把每个钱包当节点，每笔转账当边，构建有向图。然后用社区检测算法（Louvain
+Community Detection 是 Trusta 公开提到的 <a href="#fn13"
+class="footnote-ref" id="fnref13"
+role="doc-noteref"><sup>13</sup></a>）把图切成”强联通子图”——一个子图里的钱包高度互相打钱，外部很少互动，<strong>这一团就是一个工作室</strong>。</p>
+<p>学术上的 DBSCAN 聚类是另一个常见方案 <a href="#fn14"
+class="footnote-ref" id="fnref14"
+role="doc-noteref"><sup>14</sup></a>，业界落地用得最多的是
+<strong>Louvain + 修正后的 modularity score</strong>。</p>
+<p><strong>典型攻击模式被识别为</strong>： - <em>Star-like
+divergence</em>（母 → N 子，散射结构） - <em>Star-like
+convergence</em>（N 子 → 母，收敛结构，撤资时常见） -
+<em>Tree</em>（多层树，2-3 层最常见） - <em>Chain</em>（A → B → C
+顺序传递）</p>
+<p>如果你的号有任何一种结构<strong>且半径 ≥
+5</strong>，几乎必然被聚簇。</p>
+<h3 id="资金溯源source-of-funds-tracing">3.2 资金溯源（Source-of-Funds
+Tracing）</h3>
+<p>Trusta 论文里的 Asset Transfer Graph (ATG) <a href="#fn15"
+class="footnote-ref" id="fnref15" role="doc-noteref"><sup>15</sup></a>
+加上 X-Explore 给 Arbitrum 做的 forensic 报告 <a href="#fn16"
+class="footnote-ref" id="fnref16" role="doc-noteref"><sup>16</sup></a>
+揭示同一个事实：<strong>最致命的不是”链上行为像”，是”资金来源同一”</strong>。</p>
+<p>如果 N 个号的初始 gas
+都来自同一个交易所提现地址（甚至同一笔提现），它们 100%
+被识别成关联簇——没有任何链上操作能撇清。这就是为什么 OG farmer 都用”洗
+gas”（中间过 Tornado Cash 或 Railgun 或多次跨链换链才进来）——但 Tornado
+现在被制裁，路径更窄。</p>
+<p><strong>Trusta 之所以能扫到 3 亿地址里筛出
+225K</strong>，核心是它有全链 ATG
+数据库，工作室再怎么洗也很难把所有号的资金图谱切干净。</p>
+<h3 id="行为模式behavioral-fingerprinting">3.3 行为模式（Behavioral
+Fingerprinting）</h3>
+<p>第三层最玄但也最稳。<strong>两个钱包的链上”指纹”包括</strong>：</p>
+<ul>
+<li>gas price 设置习惯（默认 / 自定义 / specific gwei value）</li>
+<li>transaction nonce 增速</li>
+<li>与 dApp 的交互顺序</li>
+<li>approve 习惯（max approve vs exact）</li>
+<li>操作时间窗（北京时间 vs 西半球时段）</li>
+<li>gas 失败后的重试模式</li>
+</ul>
+<p>任何 farmer 工具或脚本都会让 N 个号在这些细节上”高度一致”——这恰好是
+Behavior Sequence Mining
+抓的目标。<strong>唯一规避方法是”每个号都给真人玩”——但这就是把成本拉到根本不划算</strong>。</p>
+<h3 id="forensic-综合判断">3.4 forensic 综合判断</h3>
+<p>把这 3 层叠起来：<strong>任何”批量+脚本+脚本化资金注入”的撸毛模式，在
+2026 年的反女巫面前期望值已经为负</strong>。</p>
+<p>不是”风险大”，是<strong>期望值 &lt;0</strong>。这是数学。</p>
+<p>唯一活下来的两条路： - <strong>路径 A · 高质量单号</strong>：1-3
+个号，真人手玩，每个号都有 ≥ 6
+个月跨链/跨协议的历史身份锚。<strong>成本是时间，不是 gas</strong>。 -
+<strong>路径 B ·
+内幕/早期身份</strong>：进入项目方早期社区做实质贡献（discord nads /
+GitHub PR / 设计 /
+翻译）。<strong>这是身份套利不是号池套利</strong>。</p>
+<hr />
+<h2 id="iv.-还活着的-3-个赛道2026-春季实时进度">IV. 还活着的 3
+个赛道（2026 春季实时进度）</h2>
+<p>⚠ 注意：原版分析里提的 Berachain（已 2025-02 主网）/ Linea（2025-09
+TGE）已经过期。下面是真正还在跑的。</p>
+<h3 id="megaeth-tge-倒计时最紧迫">4.1 MegaETH · TGE
+倒计时（最紧迫）</h3>
+<p><strong>进度</strong>：MEGA TGE 已确认
+<strong>2026-04-30</strong>（本文发出后第二天）<a href="#fn17"
+class="footnote-ref" id="fnref17"
+role="doc-noteref"><sup>17</sup></a>。<strong>第一个 KPI 达成触发了 7
+天倒计时</strong>。</p>
+<p><strong>反女巫机制</strong>：MegaETH 走的不是传统 airdrop，是
+<strong>Fluffle NFT</strong> 模型——10,000 个 soulbound NFT 各持有 0.005%
+网络份额（即 5% 总供应分给这 10K NFT）<a href="#fn18"
+class="footnote-ref" id="fnref18"
+role="doc-noteref"><sup>18</sup></a>。Soulbound = 不可转 =
+天然反女巫。剩 53.3% 的 MEGA 走”KPI staking rewards”，按 4
+个网络指标达成度释放。</p>
+<p><strong>单号成本估算</strong>： - Fluffle NFT 已在 OpenSea
+二级市场（地板价历史上 1.5+ ETH，TGE 前波动剧烈） -
+测试网交互无积分但<strong>可能影响后续 KPI staking 资格</strong> -
+公售参与门槛和 KYC 流程已 fix（详见 Bitget 攻略 <a href="#fn19"
+class="footnote-ref" id="fnref19"
+role="doc-noteref"><sup>19</sup></a>）</p>
+<p><strong>反女巫风险评级</strong>：⭐⭐⭐⭐⭐（Soulbound + KPI
+模型双锁定，传统 farming 无效）
+<strong>投入产出比</strong>：低（除非你已持有 Fluffle 或能进 KPI staking
+早期池） <strong>这周该做的</strong>：<strong>不要为了 TGE 现买
+NFT</strong>——TGE 当天通常是 dump 时刻。观察 KPI staking
+池开放规则，那才是后续真正的入场窗口。</p>
+<h3 id="hyperliquid-season-2-hyperevm-还在收">4.2 Hyperliquid Season 2 ·
+HyperEVM 还在收</h3>
+<p><strong>进度</strong>：Season 2 仍在进行，<strong>预留 38.888%
+总供应（约 388M HYPE）给社区分发</strong>，按 HYPE 2026-03 时 ~$38
+价格折合 ~$14.7B 名义 <a href="#fn20" class="footnote-ref" id="fnref20"
+role="doc-noteref"><sup>20</sup></a>。Snapshot
+时间未公布，意味着窗口仍开。</p>
+<p><strong>反女巫机制</strong>：Hyperliquid 的妙处在于它是 perp
+DEX——刷量需要<strong>真金白银的交易体量</strong>。<strong>纯刷量比纯撸毛更贵但更难判
+sybil</strong>——因为高频交易本身就是 power user 行为。Season 1
+一共发了几百 M-数 B 美金，Hyperliquid 在反女巫上<strong>反而比 Monad
+宽</strong>——他们要的是”留下来的真交易者”，不是”识别假人”。</p>
+<p><strong>单号成本估算</strong>： - 单号月活跃成本：≥$5K notional
+volume 是行业共识（来自 cryptopotato/passiveyieldlab 攻略汇总 <a
+href="#fn21" class="footnote-ref" id="fnref21"
+role="doc-noteref"><sup>21</sup></a>） - HyperEVM 上 dApp
+交互成本：低（gas 便宜） -
+真正的成本是<strong>资金占用</strong>——必须挂在 perp 账户里</p>
+<p><strong>反女巫风险评级</strong>：⭐⭐（按交易量发放，刷量门槛=实际亏损，sybil
+经济上不划算）
+<strong>投入产出比</strong>：中-高（如果你本来就交易，这是免费
+alpha；如果纯为撸毛，资金成本太高）
+<strong>这周该做的</strong>：盘点你已有的 perp 持仓，把交易迁到
+Hyperliquid（如果原本就在 Binance/Bybit perp
+玩）；不为撸毛新开仓位。</p>
+<h3 id="linea-surge-volt-2-lxp-后续">4.3 Linea Surge Volt 2 · LXP
+后续</h3>
+<p><strong>进度</strong>：原 Linea Surge campaign 2024-11 结束，主
+airdrop 2025-09-10 TGE <a href="#fn22" class="footnote-ref" id="fnref22"
+role="doc-noteref"><sup>22</sup></a>。但 <strong>Surge Volt 2
+已启动</strong>（具体规则见 Linea 官方 support，部分玩家通过 ECS pool /
+Etherex / 其他 LRT 协议持续累积 LXP-L 至 Openblock Labs dashboard）<a
+href="#fn23" class="footnote-ref" id="fnref23"
+role="doc-noteref"><sup>23</sup></a>。</p>
+<p><strong>反女巫机制</strong>：Linea 已发币，留给 ongoing
+的份额相对小（占总供应 &lt; 5% 用于持续社区激励）。判断是
+Proof-of-Humanity + 至少 2,000 LXP + 7 个 tier 阶梯 <a href="#fn24"
+class="footnote-ref" id="fnref24"
+role="doc-noteref"><sup>24</sup></a>。</p>
+<p><strong>反女巫风险评级</strong>：⭐⭐⭐（已 TGE
+项目的”二次激励”通常风险中等，规则透明但池子小）
+<strong>投入产出比</strong>：低-中（适合”本来就在 LRT
+跑的”，不适合空白入场） <strong>这周该做的</strong>：如果你 Surge 1
+已经累 LXP，去 Openblock 查现状决定要不要追加；空白号不建议进入。</p>
+<h3 id="横评矩阵">4.4 横评矩阵</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>赛道</th>
+<th>当前阶段</th>
+<th>反女巫严重度</th>
+<th>单号成本</th>
+<th>预期窗口</th>
+<th>Mira 评级</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MegaETH</td>
+<td>TGE 当天（04-30）</td>
+<td>⭐⭐⭐⭐⭐</td>
+<td>极高（NFT 1.5+ ETH）</td>
+<td>已晚</td>
+<td>❌ 这周不入</td>
+</tr>
+<tr>
+<td>Hyperliquid S2</td>
+<td>farming 中</td>
+<td>⭐⭐</td>
+<td>中（$5K+ 资金占用）</td>
+<td>12 个月+</td>
+<td>✅ 真交易者上</td>
+</tr>
+<tr>
+<td>Linea Volt 2</td>
+<td>ongoing</td>
+<td>⭐⭐⭐</td>
+<td>中（LRT 资金）</td>
+<td>6-12 个月</td>
+<td>⚠ 仅追加，不空白进</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="v.-给读者的-actionable-next-step这周做什么-不做什么">V. 给读者的
+actionable next step（这周做什么 / 不做什么）</h2>
+<h3 id="这周做的-3-件事">5.1 这周做的 3 件事</h3>
+<ol type="1">
+<li><strong>盘点你的号</strong>：把所有还在跑撸毛的钱包列出来，按”是否触碰过测试网
+/ 是否有跨协议历史 /
+资金来源是否同源”分三类。<strong>第一类（纯测试网交互，资金同源）建议这周内退役</strong>——它们在
+Monad 之后的项目里大概率被打 sybil 标。</li>
+<li><strong>挑一个 ongoing-points 赛道单号深度玩</strong>：从 MegaETH
+KPI staking / Hyperliquid Season 2 / Linea Volt 2
+里<strong>只挑一个</strong>——配 1-3 个号，每个号至少 6
+个月跨协议历史，单号月预算 ¥500-2000。<strong>别批量</strong>。</li>
+<li><strong>去查你已有的 NFT/老地址</strong>：如果你 2022-2023 在 Pudgy
+/ Apes / Miladys / DeGods 上做过事，或在 Hyperliquid
+上交易过——<strong>这些老地址是你最大的资产</strong>，比 100 个新号值钱
+100 倍。盘点 + 整合 + 用它们做之后的所有交互。</li>
+</ol>
+<h3 id="这周不做的-3-件事">5.2 这周不做的 3 件事</h3>
+<ol type="1">
+<li><strong>不要新开批量号跑任何测试网</strong>——2026
+年的反女巫已经把”测试网批量号”模式判死刑。投入预期值 &lt; 0。</li>
+<li><strong>不要听任何”必中空投”群带单</strong>——Monad
+之后市场上会冒出大量”我教你怎么避反女巫”的付费课程或带单群。<strong>90%
+是把 Monad
+之前的旧攻略包装成新的卖</strong>，其实方法已经全部失效。</li>
+<li><strong>不要为了 TGE 当天接盘 MegaETH NFT</strong>——历史上所有 KPI
+模型项目 TGE 当天都是高位 dump。等 30 天后看 KPI 实际推进再决定。</li>
+</ol>
+<hr />
+<h2 id="vi.-我做错的事forensic-自检">VI. 我做错的事（forensic
+自检）</h2>
+<p>我承认我也在 Monad 翻桌里输了。</p>
+<p>2024-Q4 我跑了 28 个号，全部从同一个 OKX 提现地址出
+gas（图省事）。每个号严格按”加 testnet → 领 faucet → 5 个 dApp → mint
+NFT”的固定 5 步走，每步间隔 24 小时——<strong>完美命中 Behavior Sequence
+Mining 的指纹</strong>。</p>
+<p>总投入：<strong>¥6,400 gas + 4
+个月业余时间</strong>。最后中签：<strong>0</strong>。</p>
+<p>复盘时我看了 Trusta 的论文 <a href="#fn25" class="footnote-ref"
+id="fnref25" role="doc-noteref"><sup>25</sup></a>
+才意识到：<strong>问题不在号数，在我把 28 个号当 28
+次重复——但反女巫看的不是数量，是相似度</strong>。如果当时把这 28
+个号分成 4 个时段开始、4 套不同的资金来源、4 套不同的 dApp
+顺序——可能存活 5-8 个。但即便那样，从 0.096%
+整体存活率倒推，期望也只是”亏少一点”，不是”赚”。</p>
+<p><strong>真正的教训不是”该如何避反女巫”，是”号池套利模式整体已失效”。</strong>
+这条 newsletter 之所以是 forensic
+调性而不是攻略调性，因为攻略本身就是过期的。</p>
+<hr />
+<h2 id="引用源10-链接可查证">引用源（10+ 链接，可查证）</h2>
+<hr />
+<p><strong>Forensic Onchain · 链上验尸官 · 周更 · 不带单 不喊单
+不发现金狗</strong></p>
+<p>下期预告（W2）：<strong>「我从 32 个号降到 3 个号的 9
+个月：单号高质模式的真实账本与 4 个未公开技巧」</strong></p>
+<p>订阅 → 小报童「链上验尸官」/ Substack
+<code>forensiconchain.substack.com</code></p>
+<p>⚠
+本文所有内容仅为行业观察与链上公开数据分析，不构成任何投资建议。所有具体钱包地址若涉及均已脱敏或选取已发完空投/已死项目，绝不公开正在进行的私人地址。</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"><p><a
+href="https://www.panewslab.com/en/articles/98b86630-a992-429e-8b70-fdaf8c59640b">PANews
+· Monad airdrop “flips the table,” testnet exploitation is dead</a><a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p><a
+href="https://www.monad.xyz/announcements/the-mon-airdrop-results">Monad
+官方 · The MON Airdrop Results</a><a href="#fnref2"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p><a
+href="https://www.monad.xyz/announcements/the-mon-airdrop-results">Monad
+官方 · The MON Airdrop Results</a><a href="#fnref3"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn4"><p><a
+href="https://www.bitget.com/news/detail/12560605081788">Bitget News ·
+Airdrop Hunters Fail on Monad: “The Logic of Testnet Airdrop Farming Has
+Collapsed”</a><a href="#fnref4" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn5"><p><a
+href="https://medium.com/@trustalabs.ai/trustas-ai-and-machine-learning-framework-for-robust-sybil-resistance-in-airdrops-ba17059ec5b7">Trusta
+Labs · TrustScan AI/ML Framework for Sybil Resistance</a> · <a
+href="https://github.com/TrustaLabs/Airdrop-Sybil-Identification">GitHub
+· Airdrop-Sybil-Identification</a><a href="#fnref5"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn6"><p><a
+href="https://www.panewslab.com/en/articles/98b86630-a992-429e-8b70-fdaf8c59640b">PANews
+· Monad airdrop “flips the table,” testnet exploitation is dead</a><a
+href="#fnref6" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn7"><p><a
+href="https://www.bitget.com/news/detail/12560605081788">Bitget News ·
+Airdrop Hunters Fail on Monad: “The Logic of Testnet Airdrop Farming Has
+Collapsed”</a><a href="#fnref7" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn8"><p><a
+href="https://www.bitget.com/news/detail/12560605081788">Bitget News ·
+Airdrop Hunters Fail on Monad: “The Logic of Testnet Airdrop Farming Has
+Collapsed”</a><a href="#fnref8" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn9"><p><a
+href="https://www.chaincatcher.com/en/article/2212628">ChainCatcher ·
+Monad airdrop query launched, almost all testnet users were
+counter-pulled</a><a href="#fnref9" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn10"><p><a
+href="https://www.coinlive.com/news/did-almost-all-testnet-users-get-their-airdrops-back-who">Coinlive
+· Did Almost All Testnet Users Get Their Airdrops Back?</a><a
+href="#fnref10" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn11"><p><a
+href="https://www.panewslab.com/en/articles/98b86630-a992-429e-8b70-fdaf8c59640b">PANews
+· Monad airdrop “flips the table,” testnet exploitation is dead</a><a
+href="#fnref11" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn12"><p><a
+href="https://www.bitget.com/news/detail/12560605081788">Bitget News ·
+Airdrop Hunters Fail on Monad: “The Logic of Testnet Airdrop Farming Has
+Collapsed”</a><a href="#fnref12" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn13"><p><a
+href="https://medium.com/@trustalabs.ai/trustas-ai-and-machine-learning-framework-for-robust-sybil-resistance-in-airdrops-ba17059ec5b7">Trusta
+Labs · TrustScan AI/ML Framework for Sybil Resistance</a> · <a
+href="https://github.com/TrustaLabs/Airdrop-Sybil-Identification">GitHub
+· Airdrop-Sybil-Identification</a><a href="#fnref13"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn14"><p><a href="https://arxiv.org/html/2505.09313v1">arxiv
+2505.09313 · Detecting Sybil Addresses in Blockchain Airdrops:
+Subgraph-based Feature Propagation</a><a href="#fnref14"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn15"><p><a
+href="https://medium.com/@trustalabs.ai/trustas-ai-and-machine-learning-framework-for-robust-sybil-resistance-in-airdrops-ba17059ec5b7">Trusta
+Labs · TrustScan AI/ML Framework for Sybil Resistance</a> · <a
+href="https://github.com/TrustaLabs/Airdrop-Sybil-Identification">GitHub
+· Airdrop-Sybil-Identification</a><a href="#fnref15"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn16"><p><a
+href="https://mirror.xyz/x-explore.eth/AFroG11e24I6S1oDvTitNdQSDh8lN5bz9VZAink8lZ4">X-Explore
+· Advanced Analysis For Arbitrum Airdrop</a><a href="#fnref16"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn17"><p><a
+href="https://thedefiant.io/news/blockchains/seven-day-countdown-to-mega-begins-as-megaeth-clears-first-kpi">The
+Defiant · Seven-Day Countdown to MEGA Begins as MegaETH Clears First
+KPI</a><a href="#fnref17" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn18"><p><a
+href="https://mpost.io/megaeth-presents-soulbound-fluffle-nft-collection-offering-community-a-stake-in-its-network/">Mpost
+· MegaETH Presents Soulbound ‘Fluffle’ NFT Collection</a><a
+href="#fnref18" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn19"><p><a
+href="https://www.bitget.com/news/detail/12560605028058">Bitget ·
+Three-Minute Quick Overview of MegaETH Public Offering Participation
+Rules</a><a href="#fnref19" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn20"><p><a
+href="https://hyperliquid-airdrop.github.io/">Hyperliquid Airdrop · HYPE
+Token, Eligibility, Vesting &amp; What’s Next 2026</a><a href="#fnref20"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn21"><p><a
+href="https://cryptopotato.com/how-to-farm-airdrops-on-hyperliquid-hype-the-complete-guide-to-free-money-this-crypto-cycle/">CryptoPotato
+· How to Farm Airdrops on Hyperliquid (HYPE)</a> · <a
+href="https://passiveyieldlab.com/blog/hyperliquid-season-2-airdrop-guide-2026/">PassiveYieldLab
+Hyperliquid S2 Guide</a><a href="#fnref21" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn22"><p><a
+href="https://www.theblock.co/post/369254/linea-airdrop-checker-goes-live">The
+Block · Linea airdrop checker goes live</a><a href="#fnref22"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn23"><p><a
+href="https://support.linea.build/linea-voyage/linea-surge/linea-surge-overview">Linea
+Help Center · Surge Overview</a><a href="#fnref23" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+<li id="fn24"><p><a
+href="https://www.panewslab.com/en/articles/2e19775f-2541-46ee-a2bc-0e6170f58604">PANews
+· The night before Linea’s launch: airdrops, valuations, risks</a><a
+href="#fnref24" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn25"><p><a
+href="https://medium.com/@trustalabs.ai/trustas-ai-and-machine-learning-framework-for-robust-sybil-resistance-in-airdrops-ba17059ec5b7">Trusta
+Labs · TrustScan AI/ML Framework for Sybil Resistance</a> · <a
+href="https://github.com/TrustaLabs/Airdrop-Sybil-Identification">GitHub
+· Airdrop-Sybil-Identification</a><a href="#fnref25"
+class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+</div>
+
+<div class="cta-bottom">
+<h2>下一篇</h2>
+<p>每周 1 篇。订阅前可邮件 <a href="mailto:2436457557w@gmail.com" style="color:#fafaf9;border-bottom:1px solid #fafaf9;">2436457557w@gmail.com</a> 留邮箱进候补，Substack 上线后第一批通知。</p>
+<a href="./">← 返回首页看更多</a>
+</div>
+</div>
+</body>
+</html>
